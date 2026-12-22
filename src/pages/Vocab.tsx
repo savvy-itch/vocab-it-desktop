@@ -131,7 +131,7 @@ export default function Vocab() {
             <p className="text-sm sm:text-base font-bold">Progress</p>
           </div>
           {currWords.length > 0 ? (
-            <ScrollArea className="h-62.5 rounded-md border px-2 sm:px-4 py-3">
+            <ScrollArea className="h-62.5 rounded-md border px-2 sm:px-3 py-3">
               {currWords.map((w, i) => {
                 return (
                   <SingleWord

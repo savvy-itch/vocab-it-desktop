@@ -22,7 +22,7 @@ const createWindow = () => {
     icon: path.join(__dirname, 'dist/images/AppList.targetsize-96.png')
   });
 
-  win.webContents.openDevTools();
+  // win.webContents.openDevTools();
   win.loadFile(path.join(__dirname, './dist', 'index.html'));
 }
 

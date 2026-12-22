@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Answer, OldWordLocal, WordLocal, WordLocalStore, WordsLocal } from "./types";
+import type { Answer, WordLocal, WordLocalStore, WordLocalV0, WordLocalV1 } from "./types";
 import { oldCalcCorrectAnswers } from "./utils";
+import { STREAK_THRESHOLD } from "./globals";
 
 export const useWordStore = create<WordLocalStore>()(
   persist(
@@ -25,7 +26,8 @@ export const useWordStore = create<WordLocalStore>()(
             word,
             translation,
             trained: 0,
-            answCor: 0
+            answCor: 0,
+            streak: 0
           }
           set({ words: updatedWords });
         }
@@ -55,13 +57,21 @@ export const useWordStore = create<WordLocalStore>()(
       updateProgress: (answers: Answer[]) => {
         const updatedWords = { ...get().words };
         answers.forEach(a => {
-          const currWord = updatedWords[a._id];
-          if (currWord) {
-            const isGuessCorrect = currWord.word === a.userAnswer;
+          const curWord = updatedWords[a._id];
+          if (curWord) {
+            curWord.trained++;
+            const isGuessCorrect = curWord.word === a.userAnswer;
             if (isGuessCorrect) {
-              currWord.answCor++;
+              curWord.streak++;
+              if (curWord.streak >= STREAK_THRESHOLD) {
+                // register double points when on hot streak
+                curWord.answCor = Math.min(curWord.trained, curWord.answCor + 2);
+              } else {
+                curWord.answCor++;
+              }
+            } else {
+              curWord.streak = 0;
             }
-            currWord.trained++;
           }
         });
         set({ words: updatedWords });
@@ -81,15 +91,16 @@ export const useWordStore = create<WordLocalStore>()(
     }),
     {
       name: "words",
-      version: 1,
+      version: 2,
       migrate: (persistedState, version) => {
-        if (version === 0) {
-          const state = persistedState as {
-            words: Record<string, OldWordLocal>;
+        let state = persistedState;
+        // add answCor, delete progress
+        if (version < 1) {
+          const oldState = state as {
+            words: Record<string, WordLocalV0>;
           };
-          
-          const migratedWords: WordsLocal = Object.fromEntries(
-            Object.entries(state.words).map(([key, ow]) => {
+          const migratedWords: Record<string, WordLocalV1> = Object.fromEntries(
+            Object.entries(oldState.words).map(([key, ow]) => {
               const { progress, ...rest } = ow;
               return [
                 key,
@@ -100,12 +111,34 @@ export const useWordStore = create<WordLocalStore>()(
               ];
             })
           );
-          return {
-            ...state,
+          state = {
+            ...oldState,
             words: migratedWords,
           }
         }
-        return persistedState;
+
+        // add streak
+        if (version < 2) {
+          const oldState = state as {
+            words: Record<string, WordLocalV1>;
+          };
+          const migratedWords: Record<string, WordLocal> = Object.fromEntries(
+            Object.entries(oldState.words).map(([key, ow]) => {
+              return [
+                key,
+                {
+                  ...ow,
+                  streak: 0,
+                },
+              ];
+            })
+          );
+          state = {
+            ...oldState,
+            words: migratedWords,
+          }
+        }
+        return state;
       }
     },
   ),

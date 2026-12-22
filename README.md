@@ -33,5 +33,6 @@ npm run electron:start
 To build the distributable, run:
 
 ```
+npm run build
 npm run make
 ```

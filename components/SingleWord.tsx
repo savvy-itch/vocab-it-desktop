@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CheckSingleEditFunction, VocabLocal, WordLocal } from '@/lib/types';
 import useSound from 'use-sound';
-import { SOUND_VOLUME, errorSound } from '@/lib/globals';
+import { SOUND_VOLUME, STREAK_THRESHOLD, errorSound } from '@/lib/globals';
 import useProfileStore from '@/lib/profileStore';
 
 import { HiPencilSquare, HiTrash, HiCheckCircle, HiMiniXCircle } from "react-icons/hi2";
@@ -138,7 +138,14 @@ export default function SingleWord({ word, vocab, checkSingleEdit, isLastWord }:
         </form>
       ) : (
         <div className="flex justify-between items-center my-1 p-2 rounded-md dark:border-main-bg-dark hover:bg-slate-100 dark:hover:bg-custom-highlight2 focus:bg-slate-100 dark:focus:bg-custom-highlight2 transition-colors">
-          <p className="w-2/5">{word.word}</p>
+          <div className="w-2/5 flex items-center gap-1">
+            {word.streak >= STREAK_THRESHOLD ? (
+              <div className="h-2 w-2 bg-amber-600 rounded" title="Streak" />
+            ) : (
+              <div className="h-2 w-2" />
+            )}
+            <p>{word.word}</p>
+          </div>
           <p className="w-1/4 wrap-break-words">{word.translation}</p>
           <div
             className={`h-4 w-4 border border-slate-500 dark:border-white rounded-full
